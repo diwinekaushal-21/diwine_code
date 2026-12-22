@@ -1,26 +1,313 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Night-blue palette: deep navy base, electric-blue glow, pale ice highlights */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-accent: #3aa9ff;
+  --color-ice: #d6e0fe;
+  --color-ink: #030a1a;
+  --color-panel: #0a1430;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Blue-tinted greys: every zinc-* class in the project picks these up */
+@theme {
+  --color-zinc-100: #e6ebfb;
+  --color-zinc-200: #cfd7f2;
+  --color-zinc-300: #b0bbdf;
+  --color-zinc-400: #8893bd;
+  --color-zinc-500: #626d98;
+  --color-zinc-600: #454f78;
+  --color-zinc-700: #2d375a;
+  --color-zinc-800: #1b2444;
+  --color-zinc-900: #101833;
+  --color-zinc-950: #08102a;
+}
+
+html {
+  background: #030a1a;
+  color: #eef2ff;
+  color-scheme: dark;
+  /* inset of the HUD frame from the window edge */
+  --hud: 10px;
+}
+@media (min-width: 768px) {
+  html { --hud: 22px; }
+}
+@media (min-width: 1536px) {
+  html { --hud: 36px; }
+}
+
+/* the page never scrolls: chapters swap in place on a fixed stage */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* chapter whose copy sits in the lower part of the frame; the 3D form floats above it */
+.chapter-bottom {
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 120px 24px calc(var(--hud) + 104px);
+  text-align: center;
+}
+@media (max-width: 767px) {
+  .chapter-bottom {
+    padding-bottom: 118px;
+  }
+}
+/* soft dark halo behind the copy so it stays readable over the 3D structure */
+.chapter-bottom > * {
+  position: relative;
+}
+.chapter-bottom::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--hud) + 40px);
+  width: min(900px, 92vw);
+  height: 46%;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgb(3 10 26 / 0.62), rgb(3 10 26 / 0.3) 60%, transparent);
+  pointer-events: none;
+}
+
+/* split chapter: copy on one side, the 3D structure on the other (Statement.tsx) */
+.chapter-split {
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  align-items: center;
+  padding: 120px clamp(48px, 7vw, 140px) calc(var(--hud) + 90px) clamp(190px, 14.5vw, 280px);
+}
+.chapter-split__copy {
+  width: min(540px, 44vw);
+}
+.chapter-split__copy--wide {
+  width: min(620px, 46vw);
+}
+@media (max-width: 767px) {
+  .chapter-split {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 120px 24px 118px;
+    text-align: center;
+  }
+  .chapter-split__copy {
+    width: 100%;
+  }
+}
+
+/* Excellence: the selected practice's detail fades in; a thin line counts down to the next */
+.service-detail {
+  animation: service-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.service-timer {
+  animation: service-timer 5s linear both;
+}
+@keyframes service-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes service-timer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Headline light: a soft band of light sweeps through the letters every few seconds.
+   The text is painted by a gradient clipped to the glyphs; the glow moves to a drop-shadow on the
+   heading (a text-shadow would paint over the clipped gradient). */
+.chapter-title .sh-line {
+  background-image: linear-gradient(
+    105deg,
+    #dbe5ff 0%,
+    #dbe5ff 42%,
+    #ffffff 47%,
+    #8fd0ff 50%,
+    #ffffff 53%,
+    #dbe5ff 58%,
+    #dbe5ff 100%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  animation: title-sheen 7s cubic-bezier(0.45, 0, 0.2, 1) 1.6s infinite;
+}
+/* the accent line (e.g. the rotating phrase) is painted in the brand blue */
+.chapter-title .sh-line.title-accent {
+  background-image: linear-gradient(
+    105deg,
+    #6fbcff 0%,
+    #6fbcff 42%,
+    #e8f4ff 48%,
+    #ffffff 50%,
+    #e8f4ff 52%,
+    #6fbcff 58%,
+    #6fbcff 100%
+  );
+}
+.chapter-title > span:nth-child(2) .sh-line {
+  animation-delay: 1.85s;
+}
+.chapter-title > span:nth-child(3) .sh-line {
+  animation-delay: 2.1s;
+}
+.chapter-title.glow-text {
+  text-shadow: none;
+  filter: drop-shadow(0 0 18px rgb(58 169 255 / 0.4));
+}
+@keyframes title-sheen {
+  0% {
+    background-position: 100% 0;
+  }
+  45%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chapter-title .sh-line {
+    animation: none;
+  }
+}
+
+/* one headline size for every chapter (Hubtown-style: compact, bold, uppercase) */
+.chapter-title {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: clamp(28px, 2.9vw, 54px);
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+}
+
+::selection {
+  background: #3aa9ff;
+  color: #030a1a;
+}
+
+
+/* custom cursor */
+.has-cursor,
+.has-cursor * {
+  cursor: none !important;
+}
+.cursor-ring {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 1px solid rgb(220 228 255 / 0.35);
+  border-radius: 9999px;
+  transition: width 0.35s, height 0.35s, margin 0.35s, border-color 0.35s, background-color 0.35s;
+}
+.cursor-ring.is-hot {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-color: #3aa9ff;
+  background: rgb(58 169 255 / 0.1);
+}
+
+/* HUD helpers */
+.hud-text {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@utility chamfer-tr {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+@utility chamfer-bl {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+@utility chamfer-tr-bl {
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+}
+@utility chamfer-lg {
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
+}
+@utility chamfer-both {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+.hud-frame {
+  border: 1px solid rgb(120 150 255 / 0.13);
+}
+.glow-text {
+  text-shadow: 0 0 24px rgb(58 169 255 / 0.55);
+}
+
+@layer components {
+  .btn-accent {
+    @apply chamfer-tr inline-flex items-center gap-3 bg-ice px-5 py-3 font-mono text-xs font-bold uppercase tracking-[0.14em] text-ink transition-colors duration-300 hover:bg-white;
+  }
+  .btn-accent::before {
+    content: "";
+    @apply h-2 w-2 bg-ink;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  .btn-ghost {
+    @apply chamfer-both inline-flex items-center gap-3 border border-[rgb(120_150_255/0.22)] bg-panel/60 px-5 py-3 font-mono text-xs font-bold uppercase tracking-[0.14em] text-ice backdrop-blur-md transition-colors duration-300 hover:border-accent hover:text-white;
+  }
+  .link-arrow {
+    @apply inline-flex items-center gap-3 border-b border-zinc-700 pb-1 font-mono text-xs font-bold uppercase tracking-[0.14em] text-ice transition-colors hover:border-accent;
+  }
+  .link-arrow::after {
+    content: "→";
+    @apply text-accent transition-transform duration-300;
+  }
+  .link-arrow:hover::after {
+    transform: translateX(6px);
+  }
+}
+
+/* menu panel: hovering one link fades the others */
+.menu-link {
+  color: #030a1a;
+  transition: color 0.35s ease;
+}
+.menu-list:hover .menu-link {
+  color: rgb(3 10 26 / 0.13);
+}
+.menu-list .menu-link:hover,
+.menu-list .menu-link:focus-visible {
+  color: #030a1a;
+}
+
+.scroll-hint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #3aa9ff;
+  animation: scroll-hint 1.8s ease-in-out infinite;
+}
+@keyframes scroll-hint {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
 }
