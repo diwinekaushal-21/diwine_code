@@ -162,7 +162,67 @@ function logo(): Voxel[] {
   return cells.map((c) => [(c.x - width / 2 + 0.5) * s, (height / 2 - c.y - 0.5) * s, 0, c.accent ? -0.46 : 0.46]);
 }
 
-export const STRUCTURES = [core, tower, linked, six, city, infinity, brandMark, logo];
+/**
+ * The six VEGA REY engines as lights on the robot's chest (grid units, radius of the lit area).
+ * Order matches the engine list on the Vega Rey chapter.
+ */
+export const ENGINE_LIGHTS: { name: string; at: [number, number, number]; r: number }[] = [
+  { name: "VEGA", at: [-3, -5, 3.6], r: 0.7 },
+  { name: "SHELIAK", at: [0, -5, 3.6], r: 0.7 },
+  { name: "DELTA LYRAE", at: [3, -5, 3.6], r: 0.7 },
+  { name: "EPSILON LYRAE", at: [-3, -7, 3.6], r: 0.7 },
+  { name: "ZETA LYRAE", at: [0, -7, 3.6], r: 0.7 },
+  { name: "SULAFAT", at: [3, -7, 3.6], r: 0.7 },
+];
+/** centre of the robot's mouth: it lights up while Vega Rey speaks */
+export const MOUTH: [number, number, number] = [0, 0, 3];
+
+/** 8 — Vega Rey: a friendly AI robot, head and shoulders, with glowing eyes, a speaking mouth and engine lights. */
+function robot(): Voxel[] {
+  const out: Voxel[] = [];
+  // the head: a hollow box with softened edges (x -4…4, y -1…6, z -3…3)
+  const HX = 4, Y0 = -1, Y1 = 6, HZ = 3;
+  for (let x = -HX; x <= HX; x++)
+    for (let y = Y0; y <= Y1; y++)
+      for (let z = -HZ; z <= HZ; z++) {
+        const ex = Math.abs(x) === HX, ey = y === Y0 || y === Y1, ez = Math.abs(z) === HZ;
+        if (!ex && !ey && !ez) continue; // hollow
+        // round off the side edges; the brow and chin lines stay
+        if (ex && (ey || ez)) continue;
+        const front = z === HZ;
+        const visor = front && y >= 2 && y <= 5 && Math.abs(x) <= 3; // a dark open visor across the face
+        const mouth = front && y === 0 && Math.abs(x) <= 2;
+        if (visor || mouth) continue; // drawn below
+        out.push([x, y, z, 0.88]);
+      }
+  // two glowing eyes inside the visor
+  for (const x of [-2.5, 2.5]) for (const [dx, dy] of [[-0.5, 0], [0.5, 0], [-0.5, 1], [0.5, 1]]) out.push([x + dx, 3 + dy, HZ - 0.4, -0.95]);
+  // the mouth: a row of light that flickers while Vega speaks
+  for (let x = -2; x <= 2; x++) out.push([x, 0, HZ, 0.7]);
+  // ears
+  for (const x of [-HX - 1, HX + 1]) for (const y of [2, 3, 4]) for (const z of [-1, 0, 1]) out.push([x, y, z, y === 3 && z === 0 ? -0.7 : 0.8]);
+  // antenna with a glowing tip
+  out.push([0, 7, 0, 0.6], [0, 8, 0, 0.5], [0, 9, 0, -0.9]);
+  // neck
+  for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) out.push([x, -2, z, 0.8]);
+  // shoulders and chest: a wide block (x -6…6, y -8…-3, z -2…3), front and edges only
+  for (let x = -6; x <= 6; x++)
+    for (let y = -8; y <= -3; y++)
+      for (let z = -2; z <= 3; z++) {
+        const shell = Math.abs(x) === 6 || y === -3 || z === 3 || z === -2;
+        if (!shell) continue;
+        if (Math.abs(x) === 6 && y === -3) continue; // rounded shoulders
+        const light = ENGINE_LIGHTS.some((l) => l.at[0] === x && l.at[1] === y) && z === 3;
+        if (light) continue;
+        out.push([x, y, z, 0.86]);
+      }
+  // engine lights on the chest: dim until their engine is pointed at in the list
+  for (const { at } of ENGINE_LIGHTS) out.push([at[0], at[1], at[2], 0.75]);
+  return out;
+}
+
+export const STRUCTURES = [core, tower, linked, six, city, infinity, brandMark, logo, robot];
+export const VEGA = 8;
 export const LOGO = 7;
 export const CITY = 4;
 

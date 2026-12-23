@@ -10,6 +10,10 @@ export const sceneState = {
   pointer: false,
   /** the practice selected on the Excellence chapter (the 3D ring turns it to the front) */
   service: 0,
+  /** the VEGA REY engine pointed at on its chapter (-1 = none); its light on the robot's chest turns on */
+  engine: -1,
+  /** true while Vega Rey is speaking (its mouth lights up) */
+  speaking: false,
   /** 0 → particles scattered, 1 → assembled. Animated after the preloader. */
   intro: 0,
   ready: false,

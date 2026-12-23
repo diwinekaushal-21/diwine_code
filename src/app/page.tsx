@@ -7,6 +7,7 @@ import Hero from "@/components/sections/Hero";
 import About from "@/components/sections/About";
 import Statement from "@/components/sections/Statement";
 import Services from "@/components/sections/Services";
+import VegaRey from "@/components/sections/VegaRey";
 import Impact from "@/components/sections/Impact";
 import Voices from "@/components/sections/Voices";
 import Contact from "@/components/sections/Contact";
@@ -43,6 +44,7 @@ export default function Home() {
           cta="See how we engage"
         />
         <Services />
+        <VegaRey />
         <Impact />
         <Voices />
         <Contact />

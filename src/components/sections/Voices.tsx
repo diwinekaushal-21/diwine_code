@@ -47,7 +47,7 @@ export default function Voices() {
     <section id="voices" className="relative flex min-h-svh flex-col justify-center px-6 pb-28 pt-28 md:px-12">
       <FadeIn className="mb-16 flex items-center justify-between">
         <div className="flex items-center gap-4 text-sm">
-          <span className="text-accent">05</span>
+          <span className="text-accent">06</span>
           <span className="h-px w-10 bg-zinc-700" />
           <span className="hud-text text-zinc-400">Client voices</span>
         </div>

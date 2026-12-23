@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
 import { goToChapter, onReady, stage } from "@/lib/store";
 import { CHAPTERS as STAGE_CHAPTERS } from "@/lib/chapters";
@@ -11,6 +11,7 @@ import { WHATSAPP_URL } from "@/lib/site";
 import MenuPanel from "./MenuPanel";
 import LoginModal from "./LoginModal";
 import ScrambleText from "./ScrambleText";
+import { isSoundOn, onSoundChange, toggleSound } from "@/lib/sound";
 
 const LINKS = [
   { label: "About", href: "#about" },
@@ -31,6 +32,21 @@ const LISTED = STAGE_CHAPTERS.map((c, i) => ({ label: c.label, index: i })).filt
 /** the listed chapter to highlight; none while a nav-only chapter (About) is open */
 const listedFor = (chapter: number) => (LISTED.some((l) => l.index === chapter) ? chapter : -1);
 
+/** Speaker glyph: sound waves pulse while the sound is on, a cross shows when it is off. */
+const Speaker = ({ on }: { on: boolean }) => (
+  <svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden className="shrink-0">
+    <path d="M1 5.5h3.2L8.5 2v12L4.2 10.5H1z" fill="currentColor" />
+    {on ? (
+      <g stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+        <path className="sound-wave" d="M11 5.6c.9.7.9 4.1 0 4.8" />
+        <path className="sound-wave [animation-delay:.25s]" d="M13.4 3.6c2 1.7 2 7.1 0 8.8" />
+      </g>
+    ) : (
+      <path d="M11.5 5.5l4.5 5m0-5l-4.5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    )}
+  </svg>
+);
+
 /** Small 2x2 dot glyph used on the HUD buttons. */
 const Dots = () => (
   <span className="grid grid-cols-2 gap-[2px]">
@@ -46,6 +62,7 @@ export default function Navbar() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [chapter, setChapter] = useState(0);
   const fill = useRef<HTMLSpanElement>(null);
+  const sound = useSyncExternalStore(onSoundChange, isSoundOn, () => false);
   // hover counters: every hover replays that item's decode animation
   const [hovers, setHovers] = useState<Record<string, number>>({});
   const bump = (k: string) => setHovers((h) => ({ ...h, [k]: (h[k] ?? 0) + 1 }));
@@ -161,10 +178,17 @@ export default function Navbar() {
 
         {/* bottom bar */}
         <div className="pointer-events-auto absolute bottom-[var(--hud)] left-[var(--hud)] right-[var(--hud)] hidden h-[62px] items-stretch border-t border-[rgb(120_150_255/0.16)] md:flex">
-          <div className="hud-in hud-text flex min-w-52 items-center gap-3 border-r border-[rgb(120_150_255/0.13)] px-8 text-ice">
-            <span className="h-1.5 w-1.5 bg-ice shadow-[0_0_10px_#3aa9ff]" />
-            {CHAPTERS[Math.min(chapter, LAST)]}
-          </div>
+          {/* ambient sound switch (off until the visitor turns it on) */}
+          <button
+            type="button"
+            onClick={() => void toggleSound()}
+            aria-pressed={sound}
+            aria-label={sound ? "Turn sound off" : "Turn sound on"}
+            className="hud-in hud-text flex min-w-52 items-center gap-3 border-r border-[rgb(120_150_255/0.13)] px-8 text-ice/90 hover:text-white"
+          >
+            <Speaker on={sound} />
+            <span>{sound ? "SOUND ON" : "SOUND OFF"}</span>
+          </button>
           <button
             onClick={() => goChapter(Math.min(chapter + 1, LAST))}
             className="hud-in hud-text relative flex flex-1 items-center justify-center gap-3 overflow-hidden text-ice/90 hover:text-white"

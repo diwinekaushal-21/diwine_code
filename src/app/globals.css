@@ -311,3 +311,13 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
 }
+
+/* sound switch: the speaker's waves pulse while the sound plays */
+.sound-wave {
+  animation: sound-wave 1.4s ease-in-out infinite;
+}
+@keyframes sound-wave {
+  50% {
+    opacity: 0.25;
+  }
+}

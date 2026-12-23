@@ -6,7 +6,7 @@ export default function Contact() {
   return (
     <section id="contact" className="chapter-bottom">
       <FadeIn className="hud-text mb-6 flex items-center gap-3 text-[11px] text-zinc-400">
-        <span className="text-accent">06</span>
+        <span className="text-accent">07</span>
         <span className="h-px w-8 bg-zinc-700" />
         Legacy
       </FadeIn>

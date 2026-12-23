@@ -52,7 +52,7 @@ export default function Impact() {
     <section id="impact" className="relative flex min-h-svh flex-col pb-28 pt-[136px]">
       <div className="px-6 md:px-12">
         <FadeIn className="mb-8 flex items-center gap-4 text-sm">
-          <span className="text-accent">04</span>
+          <span className="text-accent">05</span>
           <span className="h-px w-10 bg-zinc-700" />
           <span className="hud-text text-zinc-400">Impact</span>
         </FadeIn>

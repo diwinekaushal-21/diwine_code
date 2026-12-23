@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { sceneState, stage } from "@/lib/store";
 import { CHAPTERS } from "@/lib/chapters";
-import { CELL, CITY, LOGO, STRUCTURES, fit, seeds } from "./voxels";
+import { CELL, CITY, ENGINE_LIGHTS, LOGO, MOUTH, STRUCTURES, VEGA, fit, seeds } from "./voxels";
 
 /** seconds for the cubes to rebuild from one structure into the next */
 const MORPH_TIME = 1.7;
@@ -27,10 +27,14 @@ const vertexShader = /* glsl */ `
   uniform float uReach; // radius of the disturbance
   uniform vec3 uFocus;    // Excellence: centre of the selected practice block
   uniform float uFocusOn; // …and how strongly it lights up
+  uniform float uFocusR;  // radius of the lit area
+  uniform vec3 uMouth;    // Vega Rey: the robot's mouth…
+  uniform float uSpeak;   // …glows with its voice
   uniform vec4 uFormA; // piece shape weights (cube, sphere, crystal, disc) of structure A
   uniform vec4 uFormB; // … and of structure B
   attribute vec4 aS0; attribute vec4 aS1; attribute vec4 aS2; attribute vec4 aS3;
   attribute vec4 aS4; attribute vec4 aS5; attribute vec4 aS6; attribute vec4 aS7;
+  attribute vec4 aS8;
   attribute vec4 aRnd;
   varying vec3 vLocal;
   varying vec3 vView;
@@ -45,7 +49,8 @@ const vertexShader = /* glsl */ `
     if (i == 4) return aS4;
     if (i == 5) return aS5;
     if (i == 6) return aS6;
-    return aS7;
+    if (i == 7) return aS7;
+    return aS8;
   }
 
   mat3 rotation(vec3 a, float ang) {
@@ -93,8 +98,10 @@ const vertexShader = /* glsl */ `
     float size = mix(abs(A.w), abs(B.w), t);
     vAccent = mix(step(A.w, -0.0001), step(B.w, -0.0001), t);
     // the selected practice block glows
-    float focus = 1.0 - smoothstep(0.34, 0.42, length(mix(A.xyz, B.xyz, t) * uCell - uFocus));
+    float focus = 1.0 - smoothstep(uFocusR * 0.8, uFocusR, length(mix(A.xyz, B.xyz, t) * uCell - uFocus));
     vAccent = max(vAccent, uFocusOn * focus);
+    float mouth = 1.0 - smoothstep(0.44, 0.52, length(mix(A.xyz, B.xyz, t) * uCell - uMouth));
+    vAccent = max(vAccent, uSpeak * mouth);
 
     mat3 R = rotation(aRnd.xyz, flight * 2.6 + push * 2.2);
     vec3 local = R * (piece(position, mix(uFormA, uFormB, t)) * uCell * 0.86 * size);
@@ -155,6 +162,7 @@ const LAYOUT: [number, number, number, number, number, number, number][] = [
   [1.25, 0.78, 0.85, 0.12, 0, CRYSTAL, 0], // infinity: a ribbon of crystals, facing you
   [0.35, 0.9, 0.75, 0.12, 0, CUBE, 0], // brand mark (About): calm, facing you, gently swaying
   [0.0, 1, 1, 0, 0, CUBE, 0], // logo (intro)
+  [0.15, 0.62, 0.95, 0.06, 0, CUBE, 2.7], // Vega Rey robot: facing you, swaying gently; right of the copy
 ];
 
 const SIX = 3; // index of the Excellence ring in STRUCTURES
@@ -199,6 +207,9 @@ export default function VoxelCore({ count }: { count: number }) {
       uReach: { value: 1 },
       uFocus: { value: new THREE.Vector3() },
       uFocusOn: { value: 0 },
+      uFocusR: { value: 0.42 },
+      uMouth: { value: new THREE.Vector3(MOUTH[0] * CELL, MOUTH[1] * CELL, MOUTH[2] * CELL) },
+      uSpeak: { value: 0 },
       uFormA: { value: new THREE.Vector4(1, 0, 0, 0) },
       uFormB: { value: new THREE.Vector4(1, 0, 0, 0) },
     }),
@@ -269,9 +280,20 @@ export default function VoxelCore({ count }: { count: number }) {
       spin.current = THREE.MathUtils.damp(spin.current, target + turns * Math.PI * 2, 2.2 * six, dt);
       u.uFocus.value.set(Math.cos(angle) * 8 * CELL, 0, Math.sin(angle) * 8 * CELL);
     }
-    u.uFocusOn.value = THREE.MathUtils.damp(u.uFocusOn.value, six > 0.9 ? 1 : 0, 4, dt);
-    // the About mark and the Legacy infinity sway gently instead of spinning
-    const sway = Math.sin(state.clock.elapsedTime * 0.5) * 0.38 * ((a === 6 || a === 5 ? 1 - k : 0) + (b === 6 || b === 5 ? k : 0));
+    // Vega Rey: the engine pointed at in the list lights up on the robot's chest
+    const vega = (a === VEGA ? 1 - k : 0) + (b === VEGA ? k : 0);
+    const engine = ENGINE_LIGHTS[sceneState.engine];
+    if (vega > 0 && engine) {
+      u.uFocus.value.set(engine.at[0] * CELL, engine.at[1] * CELL, engine.at[2] * CELL);
+      u.uFocusR.value = (engine.r + 0.45) * CELL;
+    } else if (six > 0) u.uFocusR.value = 0.42;
+    const focusWanted = (six > 0.9) || (vega > 0.9 && !!engine);
+    u.uFocusOn.value = THREE.MathUtils.damp(u.uFocusOn.value, focusWanted ? 1 : 0, 4, dt);
+    // while Vega speaks, its mouth flickers like a voice meter
+    const talk = vega > 0.9 && sceneState.speaking ? 0.55 + 0.45 * Math.abs(Math.sin(state.clock.elapsedTime * 17) * Math.sin(state.clock.elapsedTime * 5.3)) : 0;
+    u.uSpeak.value = THREE.MathUtils.damp(u.uSpeak.value, talk, 18, dt);
+    // the About mark, the Legacy infinity and the Vega Rey robot sway gently instead of spinning
+    const sway = Math.sin(state.clock.elapsedTime * 0.5) * 0.38 * ((a === 6 || a === 5 || a === VEGA ? 1 - k : 0) + (b === 6 || b === 5 || b === VEGA ? k : 0));
     g.rotation.y = spin.current + sway;
     const tilt = THREE.MathUtils.lerp(la[3], lb[3], k);
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, tilt + sceneState.mouseY * 0.12, 3, dt);

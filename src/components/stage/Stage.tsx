@@ -2,6 +2,7 @@
 
 import { Children, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { whoosh } from "@/lib/sound";
 import { CHAPTERS } from "@/lib/chapters";
 import { onReady, sceneState, stage } from "@/lib/store";
 import { ChapterContext } from "./ChapterContext";
@@ -42,6 +43,7 @@ export default function Stage({ children }: { children: ReactNode }) {
       setView({ index: i, dir });
       // progress follows the chapter position: the scene walks forward with it (see three/Atmosphere.tsx)
       gsap.to(sceneState, { progress: i, duration: 1.9, ease: "expo.out", overwrite: true });
+      whoosh();
       locked = true;
       clearTimeout(unlock);
       unlock = setTimeout(() => {
